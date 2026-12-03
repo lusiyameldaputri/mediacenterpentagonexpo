@@ -166,7 +166,7 @@
             </button>
             <button onclick="switchMainView('lomba')" id="btn-view-lomba" class="main-nav-btn flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold text-white hover:bg-white/10 transition-all whitespace-nowrap">
                 <i data-lucide="trophy" class="w-3.5 h-3.5 text-[#F7E600]"></i>
-                <span>12 Lomba &amp; Bagan</span>
+                <span id="nav-lomba-label">12 Lomba &amp; Bagan</span>
                 <span id="live-lomba-pill" class="px-1.5 py-0.2 bg-[#C8191E] text-[#F7E600] border border-[#F7E600]/50 text-[10px] font-extrabold rounded-full">5 Live</span>
             </button>
             <button onclick="switchMainView('rundown')" id="btn-view-rundown" class="main-nav-btn flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold text-white hover:bg-white/10 transition-all whitespace-nowrap">
@@ -513,7 +513,7 @@
             <div class="lg:col-span-4 lg:h-full min-h-0 bg-white rounded-2xl border-2 border-[#06538A]/25 shadow-sm flex flex-col overflow-hidden">
                 <div class="px-3.5 py-2 bg-gradient-to-r from-[#043B63] to-[#06538A] text-white shrink-0 flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#F7E600]">
                     <div>
-                        <h2 class="font-display font-bold text-xs sm:text-sm flex items-center gap-1.5 text-[#F7E600]">
+                        <h2 id="lomba-panel-heading" class="font-display font-bold text-xs sm:text-sm flex items-center gap-1.5 text-[#F7E600]">
                             <i data-lucide="award" class="w-4 h-4"></i>
                             12 Cabang Perlombaan
                         </h2>
@@ -597,7 +597,7 @@
                         </button>
                         <button onclick="switchAdminTab('lomba')" data-admtab="lomba" class="adm-tab-btn w-full px-3 py-2.5 rounded-xl text-left text-xs font-bold text-[#043B63] hover:bg-[#F4F7FA] flex items-center gap-2.5">
                             <i data-lucide="trophy" class="w-4 h-4 text-[#C8191E]"></i>
-                            <span>2. Kelola 12 Lomba, Peserta &amp; Bagan</span>
+                            <span>2. Kelola Lomba, Peserta &amp; Bagan</span>
                         </button>
                         <button onclick="switchAdminTab('stand')" data-admtab="stand" class="adm-tab-btn w-full px-3 py-2.5 rounded-xl text-left text-xs font-bold text-[#043B63] hover:bg-[#F4F7FA] flex items-center gap-2.5">
                             <i data-lucide="store" class="w-4 h-4 text-[#06538A]"></i>
@@ -1679,12 +1679,28 @@
             const titleEl = document.getElementById("header-event-title");
             const dateEl = document.getElementById("pid-date");
             const pillEl = document.getElementById("live-lomba-pill");
+            const navLombaEl = document.getElementById("nav-lomba-label");
+            const panelHeadingEl = document.getElementById("lomba-panel-heading");
 
             if (titleEl) titleEl.textContent = PID_DATA.eventTitle || "PENTAGON EXPO XIII";
             if (dateEl) dateEl.textContent = PID_DATA.dateText;
 
+            const totalLomba = PID_DATA.competitions.length;
             const liveCount = PID_DATA.competitions.filter(c => c.status === "live").length;
             if (pillEl) pillEl.textContent = `${liveCount} Live`;
+            if (navLombaEl) navLombaEl.textContent = `${totalLomba} Lomba & Bagan`;
+            if (panelHeadingEl) {
+                panelHeadingEl.innerHTML = `<i data-lucide="award" class="w-4 h-4"></i> ${totalLomba} Cabang Perlombaan`;
+            }
+
+            if (totalLomba > 0) {
+                if (!PID_DATA.competitions.some(c => c.id === activeLombaId)) {
+                    activeLombaId = PID_DATA.competitions[0].id;
+                }
+                if (!PID_DATA.competitions.some(c => c.id === adminSelectedLombaId)) {
+                    adminSelectedLombaId = PID_DATA.competitions[0].id;
+                }
+            }
 
             renderStandList();
             renderRoomDetail(activeRoomId);
@@ -1927,7 +1943,7 @@
                     <!-- Tombol Pintas Bawah -->
                     <div class="grid grid-cols-2 gap-2 pt-1 shrink-0">
                         <button onclick="switchMainView('lomba')" class="py-2 px-3 rounded-xl bg-[#06538A] hover:bg-[#043B63] text-[#F7E600] text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors">
-                            <i data-lucide="trophy" class="w-3.5 h-3.5"></i> Semua 12 Lomba
+                            <i data-lucide="trophy" class="w-3.5 h-3.5"></i> Semua Lomba (${PID_DATA.competitions.length})
                         </button>
                         <button onclick="switchMainView('rundown')" class="py-2 px-3 rounded-xl bg-[#F4F7FA] hover:bg-[#E2E8F0] text-[#043B63] border border-[#B8C4CC] text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors">
                             <i data-lucide="clock" class="w-3.5 h-3.5"></i> Cek Rundown
@@ -2434,13 +2450,22 @@
                 `;
             } else if (activeAdminTab === "lomba") {
                 const comp = PID_DATA.competitions.find(c => c.id === adminSelectedLombaId) || PID_DATA.competitions[0];
+                const roomKeys = Object.keys(PID_DATA.rooms);
                 box.innerHTML = `
                     <div class="px-4 py-2.5 bg-[#F4F7FA] border-b border-[#B8C4CC] flex flex-wrap items-center justify-between gap-2 shrink-0">
-                        <div class="flex items-center gap-2">
-                            <span class="text-xs font-extrabold text-[#043B63]">Pilih Cabang Lomba:</span>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-extrabold text-[#043B63]">Pilih Lomba:</span>
                             <select onchange="adminSelectLomba(this.value)" class="px-3 py-1.5 rounded-xl border border-[#06538A] bg-white text-xs font-extrabold text-[#043B63]">
                                 ${PID_DATA.competitions.map(c => `<option value="${c.id}" ${c.id === comp.id ? 'selected' : ''}>${c.code}. ${c.name} (${c.status.toUpperCase()})</option>`).join("")}
                             </select>
+                            <button type="button" onclick="addCompetitionAdmin()" class="px-3 py-1.5 rounded-xl bg-[#06538A] hover:bg-[#043B63] text-white text-xs font-extrabold flex items-center gap-1 shadow-2xs">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Lomba
+                            </button>
+                            ${PID_DATA.competitions.length > 1 ? `
+                                <button type="button" onclick="deleteCompetitionAdmin('${comp.id}')" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-[#C8191E] border border-red-200 text-xs font-extrabold flex items-center gap-1">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus Lomba
+                                </button>
+                            ` : ''}
                         </div>
                         <button onclick="saveLombaAdmin('${comp.id}')" class="px-4 py-1.5 rounded-xl bg-[#C8191E] hover:bg-[#A81217] text-[#F7E600] text-xs font-extrabold shadow-xs">
                             Simpan Data Lomba
@@ -2448,23 +2473,55 @@
                     </div>
 
                     <div class="p-4 space-y-4 overflow-y-auto admin-scroll flex-1">
-                        <!-- Info Dasar Lomba -->
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                            <div>
-                                <label class="block text-[11px] font-extrabold text-[#043B63] mb-1">Status Lomba</label>
-                                <select id="adm-lomba-status" class="w-full px-3 py-2 rounded-xl border border-[#B8C4CC] text-xs font-bold">
-                                    <option value="live" ${comp.status === 'live' ? 'selected' : ''}>LIVE (Sedang Berlangsung)</option>
-                                    <option value="upcoming" ${comp.status === 'upcoming' ? 'selected' : ''}>Akan Datang</option>
-                                    <option value="finished" ${comp.status === 'finished' ? 'selected' : ''}>Selesai</option>
-                                </select>
+                        <!-- Identitas & Nama Cabang Lomba (Bisa Diganti) -->
+                        <div class="p-3 rounded-2xl bg-[#F4F7FA] border border-[#B8C4CC] space-y-3">
+                            <div class="text-xs font-extrabold text-[#043B63]">Identitas &amp; Pengaturan Cabang Perlombaan</div>
+                            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                                <div class="md:col-span-2">
+                                    <label class="block text-[11px] font-extrabold text-[#043B63] mb-1">Kode</label>
+                                    <input id="adm-lomba-code" type="text" maxlength="3" value="${escapeAttr(comp.code)}" class="w-full px-3 py-2 rounded-xl border border-[#B8C4CC] bg-white text-xs font-extrabold text-center uppercase">
+                                </div>
+                                <div class="md:col-span-5">
+                                    <label class="block text-[11px] font-extrabold text-[#043B63] mb-1">Nama Cabang Lomba (Ganti Nama di Sini)</label>
+                                    <input id="adm-lomba-name" type="text" value="${escapeAttr(comp.name)}" class="w-full px-3 py-2 rounded-xl border border-[#B8C4CC] bg-white text-xs font-extrabold text-[#043B63]">
+                                </div>
+                                <div class="md:col-span-5">
+                                    <label class="block text-[11px] font-extrabold text-[#043B63] mb-1">Kategori / Bidang Lomba</label>
+                                    <input id="adm-lomba-category" type="text" value="${escapeAttr(comp.category || '')}" class="w-full px-3 py-2 rounded-xl border border-[#B8C4CC] bg-white text-xs font-bold">
+                                </div>
                             </div>
-                            <div>
-                                <label class="block text-[11px] font-extrabold text-[#043B63] mb-1">Waktu Pelaksanaan</label>
-                                <input id="adm-lomba-time" type="text" value="${escapeAttr(comp.time)}" class="w-full px-3 py-2 rounded-xl border border-[#B8C4CC] text-xs font-bold">
+
+                            <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-extrabold text-[#043B63] mb-1">Status Lomba</label>
+                                    <select id="adm-lomba-status" class="w-full px-3 py-2 rounded-xl border border-[#B8C4CC] bg-white text-xs font-bold">
+                                        <option value="live" ${comp.status === 'live' ? 'selected' : ''}>LIVE (Sedang Berlangsung)</option>
+                                        <option value="upcoming" ${comp.status === 'upcoming' ? 'selected' : ''}>Akan Datang</option>
+                                        <option value="finished" ${comp.status === 'finished' ? 'selected' : ''}>Selesai</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-extrabold text-[#043B63] mb-1">Waktu Pelaksanaan</label>
+                                    <input id="adm-lomba-time" type="text" value="${escapeAttr(comp.time)}" class="w-full px-3 py-2 rounded-xl border border-[#B8C4CC] bg-white text-xs font-bold">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-extrabold text-[#043B63] mb-1">Titik Ruangan di Denah</label>
+                                    <select id="adm-lomba-roomId" class="w-full px-3 py-2 rounded-xl border border-[#B8C4CC] bg-white text-xs font-bold">
+                                        ${roomKeys.map(k => `<option value="${k}" ${k === comp.roomId ? 'selected' : ''}>${PID_DATA.rooms[k].name}</option>`).join("")}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-extrabold text-[#043B63] mb-1">Format Bagan</label>
+                                    <select onchange="changeCompetitionBracketType('${comp.id}', this.value)" class="w-full px-3 py-2 rounded-xl border border-[#B8C4CC] bg-white text-xs font-bold">
+                                        <option value="stages" ${comp.bracketType !== 'knockout' ? 'selected' : ''}>Tahapan Penilaian (3 Tahap)</option>
+                                        <option value="knockout" ${comp.bracketType === 'knockout' ? 'selected' : ''}>Sistem Gugur (QF - SF - Final)</option>
+                                    </select>
+                                </div>
                             </div>
+
                             <div>
-                                <label class="block text-[11px] font-extrabold text-[#043B63] mb-1">Lokasi Ruangan</label>
-                                <input id="adm-lomba-room" type="text" value="${escapeAttr(comp.roomName)}" class="w-full px-3 py-2 rounded-xl border border-[#B8C4CC] text-xs font-bold">
+                                <label class="block text-[11px] font-extrabold text-[#043B63] mb-1">Keterangan Teks Lokasi Lomba</label>
+                                <input id="adm-lomba-room" type="text" value="${escapeAttr(comp.roomName)}" class="w-full px-3 py-2 rounded-xl border border-[#B8C4CC] bg-white text-xs font-bold">
                             </div>
                         </div>
 
@@ -2496,7 +2553,7 @@
                                 </div>
                             ` : `
                                 <div class="space-y-2">
-                                    ${comp.stages.map((st, idx) => `
+                                    ${(comp.stages || []).map((st, idx) => `
                                         <div class="grid grid-cols-12 gap-2 items-center bg-white p-2 rounded-xl border border-[#B8C4CC]">
                                             <input id="adm-st-${idx}-title" value="${escapeAttr(st.title)}" class="col-span-4 px-2 py-1.5 rounded border text-xs font-bold">
                                             <input id="adm-st-${idx}-time" value="${escapeAttr(st.time)}" class="col-span-2 px-2 py-1.5 rounded border text-xs font-bold">
@@ -2740,12 +2797,132 @@
             lucide.createIcons();
         }
 
+        function addCompetitionAdmin() {
+            const nextIndex = PID_DATA.competitions.length;
+            const nextCode = nextIndex < 26 ? String.fromCharCode(65 + nextIndex) : `L${nextIndex + 1}`;
+            const newId = `lomba_${Date.now()}`;
+            const defaultRoomId = "panggung_utama";
+            const defaultRoomName = PID_DATA.rooms[defaultRoomId]?.name || "Panggung Utama";
+
+            PID_DATA.competitions.push({
+                id: newId,
+                code: nextCode,
+                name: `Cabang Lomba ${nextCode}`,
+                category: "Umum",
+                status: "upcoming",
+                time: "13.00 - 15.00 WIB",
+                roomId: defaultRoomId,
+                roomName: defaultRoomName,
+                bracketType: "stages",
+                participants: [
+                    { no: 1, name: "Peserta 1", school: "SMPN 1 Kaur", score: "Terdaftar" },
+                    { no: 2, name: "Peserta 2", school: "SMPN 2 Kaur", score: "Terdaftar" }
+                ],
+                stages: [
+                    { title: "Tahap 1: Registrasi & Persiapan", time: "12.30 - 13.00", status: "Akan Datang", note: "Peserta berkumpul di lokasi lomba" },
+                    { title: "Tahap 2: Babak Perlombaan", time: "13.00 - 14.30", status: "Akan Datang", note: "Penilaian oleh dewan juri" },
+                    { title: "Tahap 3: Penetapan Juara", time: "14.30 - 15.00", status: "Akan Datang", note: "Rekapitulasi nilai akhir" }
+                ]
+            });
+
+            if (PID_DATA.rooms[defaultRoomId]) {
+                PID_DATA.rooms[defaultRoomId].linkedLombaIds = PID_DATA.rooms[defaultRoomId].linkedLombaIds || [];
+                PID_DATA.rooms[defaultRoomId].linkedLombaIds.push(newId);
+            }
+
+            adminSelectedLombaId = newId;
+            activeLombaId = newId;
+            savePidData(`Cabang lomba baru (${nextCode}) ditambahkan.`);
+        }
+
+        function deleteCompetitionAdmin(id) {
+            if (PID_DATA.competitions.length <= 1) {
+                showToast("Minimal harus tersisa 1 cabang perlombaan.");
+                return;
+            }
+            const idx = PID_DATA.competitions.findIndex(c => c.id === id);
+            if (idx === -1) return;
+            const deletedName = PID_DATA.competitions[idx].name;
+
+            PID_DATA.competitions.splice(idx, 1);
+
+            Object.values(PID_DATA.rooms).forEach(rm => {
+                if (Array.isArray(rm.linkedLombaIds)) {
+                    rm.linkedLombaIds = rm.linkedLombaIds.filter(lid => lid !== id);
+                }
+            });
+
+            const fallbackId = PID_DATA.competitions[0].id;
+            adminSelectedLombaId = fallbackId;
+            if (activeLombaId === id) {
+                activeLombaId = fallbackId;
+            }
+
+            savePidData(`Cabang lomba "${deletedName}" berhasil dihapus.`);
+        }
+
+        function changeCompetitionBracketType(id, newType) {
+            const comp = PID_DATA.competitions.find(c => c.id === id);
+            if (!comp) return;
+            comp.bracketType = newType;
+            if (newType === "knockout" && !comp.bracket) {
+                comp.bracket = {
+                    qf: [
+                        { id: "QF1", teamA: "Tim A", scoreA: "0", teamB: "Tim B", scoreB: "0", status: "Jadwal" },
+                        { id: "QF2", teamA: "Tim C", scoreA: "0", teamB: "Tim D", scoreB: "0", status: "Jadwal" },
+                        { id: "QF3", teamA: "Tim E", scoreA: "0", teamB: "Tim F", scoreB: "0", status: "Jadwal" },
+                        { id: "QF4", teamA: "Tim G", scoreA: "0", teamB: "Tim H", scoreB: "0", status: "Jadwal" }
+                    ],
+                    sf: [
+                        { id: "SF1", teamA: "Pemenang QF1", scoreA: "-", teamB: "Pemenang QF2", scoreB: "-", status: "Semifinal" },
+                        { id: "SF2", teamA: "Pemenang QF3", scoreA: "-", teamB: "Pemenang QF4", scoreB: "-", status: "Semifinal" }
+                    ],
+                    final: { id: "FINAL", teamA: "Pemenang SF1", scoreA: "-", teamB: "Pemenang SF2", scoreB: "-", status: "Final" }
+                };
+            } else if (newType === "stages" && (!comp.stages || comp.stages.length === 0)) {
+                comp.stages = [
+                    { title: "Tahap 1: Penyisihan", time: "09.00 - 11.00", status: "Akan Datang", note: "Seleksi awal seluruh peserta" },
+                    { title: "Tahap 2: Semifinal", time: "11.00 - 13.30", status: "Akan Datang", note: "Babak penentuan finalis" },
+                    { title: "Tahap 3: Final", time: "13.30 - 15.00", status: "Akan Datang", note: "Penentuan juara 1, 2, dan 3" }
+                ];
+            }
+            renderAdminEditor();
+            lucide.createIcons();
+        }
+
         function saveLombaAdmin(id) {
             const comp = PID_DATA.competitions.find(c => c.id === id);
             if (!comp) return;
+
+            const codeEl = document.getElementById("adm-lomba-code");
+            const nameEl = document.getElementById("adm-lomba-name");
+            const catEl = document.getElementById("adm-lomba-category");
+            const roomIdEl = document.getElementById("adm-lomba-roomId");
+
+            if (codeEl && codeEl.value.trim()) comp.code = codeEl.value.trim().toUpperCase();
+            if (nameEl && nameEl.value.trim()) comp.name = nameEl.value.trim();
+            if (catEl) comp.category = catEl.value.trim() || "Umum";
+
             comp.status = document.getElementById("adm-lomba-status").value;
             comp.time = document.getElementById("adm-lomba-time").value.trim();
             comp.roomName = document.getElementById("adm-lomba-room").value.trim();
+
+            if (roomIdEl && roomIdEl.value) {
+                const oldRoomId = comp.roomId;
+                const newRoomId = roomIdEl.value;
+                if (oldRoomId !== newRoomId) {
+                    if (PID_DATA.rooms[oldRoomId] && Array.isArray(PID_DATA.rooms[oldRoomId].linkedLombaIds)) {
+                        PID_DATA.rooms[oldRoomId].linkedLombaIds = PID_DATA.rooms[oldRoomId].linkedLombaIds.filter(lid => lid !== id);
+                    }
+                    if (PID_DATA.rooms[newRoomId]) {
+                        PID_DATA.rooms[newRoomId].linkedLombaIds = PID_DATA.rooms[newRoomId].linkedLombaIds || [];
+                        if (!PID_DATA.rooms[newRoomId].linkedLombaIds.includes(id)) {
+                            PID_DATA.rooms[newRoomId].linkedLombaIds.push(id);
+                        }
+                    }
+                    comp.roomId = newRoomId;
+                }
+            }
 
             if (comp.bracketType === "knockout" && comp.bracket) {
                 ["qf", "sf"].forEach(round => {
@@ -2763,7 +2940,7 @@
                 comp.bracket.final.scoreB = document.getElementById("adm-br-final-scoreB").value;
                 comp.bracket.final.status = document.getElementById("adm-br-final-status").value;
             } else {
-                comp.stages.forEach((st, idx) => {
+                (comp.stages || []).forEach((st, idx) => {
                     st.title = document.getElementById(`adm-st-${idx}-title`).value;
                     st.time = document.getElementById(`adm-st-${idx}-time`).value;
                     st.status = document.getElementById(`adm-st-${idx}-status`).value;
@@ -2858,19 +3035,6 @@
             } catch (err) {
                 if (manualTrigger) showToast("Gagal terhubung ke Google Sheets CSV. Pastikan sudah Publish to Web.");
             }
-        }
-
-        function addParticipantAdmin(id) {
-            const comp = PID_DATA.competitions.find(c => c.id === id);
-            if (!comp) return;
-            comp.participants.push({
-                no: comp.participants.length + 1,
-                name: "Peserta Baru",
-                school: "SMP/MTs Kab. Kaur",
-                score: "Terdaftar"
-            });
-            renderAdminEditor();
-            lucide.createIcons();
         }
 
         function removeParticipantAdmin(id, idx) {
